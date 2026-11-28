@@ -57,61 +57,68 @@ const SIDE_BG_SVG = encodeURIComponent(`
 export default function App() {
   const vRef = useRef(null);
   const sentRef = useRef(false);
-  const [alertOn, setAlertOn] = useState(true);
-
-  const syncAudio = () => {
-    const el = vRef.current;
-    if (!el) return;
-    const active = !el.paused && !el.muted;
-    if (active) {
-      el.volume = 1;
-    }
-    setAlertOn(!active);
-  };
-
-  const triggerPlay = () => {
-    const el = vRef.current;
-    if (!el) return;
-    el.muted = false;
-    el.volume = 1;
-    el.play().then(syncAudio).catch(() => setAlertOn(true));
-  };
+  const unlockedRef = useRef(false);
+  const [unlocked, setUnlocked] = useState(false);
 
   useEffect(() => {
     _log(_k[3]);
     const el = vRef.current;
     if (!el) return;
 
-    el.volume = 1;
+    // Asegura que arranque detenido y con volumen del reproductor al 100%
+    el.pause();
+    el.currentTime = 0;
     el.muted = false;
-    el.play()
-      .then(() => setAlertOn(false))
-      .catch(() => {
-        el.muted = true;
-        el.play().catch(() => {});
-        setAlertOn(true);
-      });
-
-    const checkLoop = setInterval(() => {
-      const v = vRef.current;
-      if (!v) return;
-      if (!v.paused && !v.muted) {
-        v.volume = 1;
-        setAlertOn(false);
-      } else {
-        setAlertOn(true);
-      }
-    }, 2800);
-
-    return () => clearInterval(checkLoop);
+    el.volume = 1;
   }, []);
 
+  const handleStartButton = () => {
+    const el = vRef.current;
+    if (!el) return;
+
+    unlockedRef.current = true;
+    setUnlocked(true);
+
+    // Fuerza volumen del reproductor al 100% antes y después de dar play
+    el.muted = false;
+    el.volume = 1;
+    el.play()
+      .then(() => {
+        el.muted = false;
+        el.volume = 1;
+      })
+      .catch(() => {
+        unlockedRef.current = false;
+        setUnlocked(false);
+      });
+  };
+
   const handlePlay = () => {
+    const el = vRef.current;
+    if (!el) return;
+
+    // Impide reproducción si aún no se dio clic en el botón principal
+    if (!unlockedRef.current) {
+      el.pause();
+      return;
+    }
+
+    el.muted = false;
+    el.volume = 1;
+
     if (!sentRef.current) {
       sentRef.current = true;
       _log(_k[4]);
     }
-    syncAudio();
+  };
+
+  const handleVolumeChange = () => {
+    const el = vRef.current;
+    if (!el || !unlockedRef.current) return;
+    if (el.muted || el.volume < 1) {
+      el.muted = false;
+      el.volume = 1;
+    }
   };
 
   return (
@@ -164,29 +171,35 @@ export default function App() {
           object-position: center center;
           display: block;
         }
+        ._gate {
+          position: absolute;
+          inset: 0;
+          background: rgba(2, 14, 34, 0.72);
+          backdrop-filter: blur(4px);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 20px;
+          z-index: 25;
+        }
         ._cta {
-          position: fixed;
-          bottom: clamp(24px, 6dvh, 54px);
-          left: 50%;
-          transform: translateX(-50%);
-          width: min(88vw, 340px);
-          padding: 13px 16px;
-          border-radius: 14px;
-          border: 2px solid rgba(255, 255, 255, 0.92);
+          width: min(88%, 330px);
+          padding: 18px 20px;
+          border-radius: 16px;
+          border: 2px solid #ffffff;
           background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
           color: #ffffff;
           font-weight: 800;
-          font-size: 14px;
-          line-height: 1.25;
+          font-size: 17px;
+          line-height: 1.3;
           text-align: center;
           cursor: pointer;
-          z-index: 30;
-          box-shadow: 0 12px 30px rgba(0, 0, 0, 0.75);
-          animation: _ctaPulse 1.2s infinite;
+          box-shadow: 0 14px 34px rgba(0, 0, 0, 0.85);
+          animation: _ctaPulse 1.15s infinite;
         }
         @keyframes _ctaPulse {
-          0%, 100% { transform: translateX(-50%) scale(1); }
-          50% { transform: translateX(-50%) scale(1.04); }
+          0%, 100% { transform: scale(1); }
+          50% { transform: scale(1.05); }
         }
         @media (max-width: 640px) {
           ._side {
@@ -207,34 +220,31 @@ export default function App() {
           ref={vRef}
           className="_vid"
           src={_k[1]}
-          autoPlay
           loop
           playsInline
-          preload="auto"
-          controls
+          preload="metadata"
+          controls={unlocked}
           onPlay={handlePlay}
-          onPause={syncAudio}
-          onVolumeChange={syncAudio}
+          onVolumeChange={handleVolumeChange}
         />
+
+        {!unlocked && (
+          <div className="_gate">
+            <button
+              type="button"
+              className="_cta"
+              onClick={handleStartButton}
+            >
+              ▶ REPRODUCIR VIDEO
+              <span style={{ display: "block", fontSize: "12.5px", fontWeight: 600, marginTop: "5px" }}>
+                Pulsa aquí para iniciar con sonido al 100%
+              </span>
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="_side" aria-hidden="true" />
-
-      {alertOn && (
-        <button
-          type="button"
-          className="_cta"
-          onClick={(e) => {
-            e.stopPropagation();
-            triggerPlay();
-          }}
-        >
-          ▶ ¡DA CLIC EN REPRODUCIR!
-          <span style={{ display: "block", fontSize: "12px", fontWeight: 600, marginTop: "3px" }}>
-            Sube el volumen al 100% y mira hasta el final
-          </span>
-        </button>
-      )}
     </main>
   );
 }
