@@ -3,9 +3,10 @@ import { useEffect, useRef, useState } from "react";
 const _k = ["/api/stats", "_uid_v1", "page_view", "video_play", "video_end"];
 
 // Secuencia y pestañas: Video 1 -> Video 2 -> Imagen
+// Opcional: puedes agregar poster: "/portada1.jpg" si deseas una imagen específica de portada
 const MEDIA_SEQUENCE = [
-  { id: "v1", type: "video", src: "/video.mp4", label: "Video 1" },
-  { id: "v2", type: "video", src: "/video2.mp4", label: "Video 2" },
+  { id: "v1", type: "video", src: "/video.mp4", poster: "", label: "Video 1" },
+  { id: "v2", type: "video", src: "/video2.mp4", poster: "", label: "Video 2" },
   { id: "img1", type: "image", src: "/imagen.png", label: "Imagen" },
 ];
 
@@ -86,11 +87,11 @@ export default function App() {
     if (!isVideo || !el) return;
 
     el.pause();
-    el.currentTime = 0;
     el.muted = false;
     el.volume = 1;
 
     if (unlockedRef.current) {
+      el.currentTime = 0;
       el.play()
         .then(() => {
           el.muted = false;
@@ -100,12 +101,29 @@ export default function App() {
     }
   }, [idx, isVideo]);
 
-  const handleStartButton = () => {
+  // Fuerza al navegador móvil a renderizar el primer fotograma como portada visible
+  const handleLoadedData = () => {
+    const el = vRef.current;
+    if (!el || unlockedRef.current) return;
+    try {
+      if (el.currentTime < 0.05) {
+        el.currentTime = 0.05;
+      }
+    } catch {}
+  };
+
+  const handleStartAnyWhere = () => {
     unlockedRef.current = true;
     setUnlocked(true);
 
     const el = vRef.current;
     if (!isVideo || !el) return;
+
+    try {
+      if (el.currentTime <= 0.1) {
+        el.currentTime = 0;
+      }
+    } catch {}
 
     el.muted = false;
     el.volume = 1;
@@ -201,7 +219,7 @@ export default function App() {
           display: flex;
           align-items: center;
           justify-content: center;
-          background: #031736;
+          background: #000000;
           box-shadow: 0 0 40px rgba(0, 0, 0, 0.55);
           position: relative;
           z-index: 2;
@@ -222,7 +240,7 @@ export default function App() {
           gap: 8px;
           padding: 6px;
           border-radius: 999px;
-          background: rgba(2, 16, 38, 0.78);
+          background: rgba(2, 16, 38, 0.82);
           border: 1px solid rgba(147, 197, 253, 0.35);
           z-index: 35;
           backdrop-filter: blur(6px);
@@ -243,29 +261,30 @@ export default function App() {
           color: #ffffff;
         }
         ._gate {
-          position: absolute;
+          position: fixed;
           inset: 0;
-          background: rgba(2, 14, 34, 0.72);
-          backdrop-filter: blur(4px);
+          background: transparent;
           display: flex;
           align-items: center;
           justify-content: center;
           padding: 20px;
           z-index: 25;
+          cursor: pointer;
+          -webkit-tap-highlight-color: transparent;
         }
         ._cta {
-          width: min(88%, 330px);
+          width: min(88vw, 330px);
           padding: 18px 20px;
           border-radius: 16px;
           border: 2px solid #ffffff;
-          background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+          background: linear-gradient(135deg, rgba(225, 29, 72, 0.94) 0%, rgba(190, 18, 60, 0.94) 100%);
           color: #ffffff;
           font-weight: 800;
           font-size: 17px;
           line-height: 1.3;
           text-align: center;
           cursor: pointer;
-          box-shadow: 0 14px 34px rgba(0, 0, 0, 0.85);
+          box-shadow: 0 14px 34px rgba(0, 0, 0, 0.75);
           animation: _ctaPulse 1.15s infinite;
         }
         @keyframes _ctaPulse {
@@ -290,7 +309,10 @@ export default function App() {
             key={item.id}
             type="button"
             className={`_tab ${i === idx ? "_tabActive" : ""}`}
-            onClick={() => selectItem(i)}
+            onClick={(e) => {
+              e.stopPropagation();
+              selectItem(i);
+            }}
           >
             {item.label}
           </button>
@@ -305,10 +327,12 @@ export default function App() {
             key={current.id}
             ref={vRef}
             className="_media"
-            src={current.src}
+            src={`${current.src}#t=0.05`}
+            poster={current.poster || undefined}
             playsInline
             preload="auto"
             controls={unlocked}
+            onLoadedData={handleLoadedData}
             onPlay={handlePlay}
             onVolumeChange={handleVolumeChange}
             onEnded={handleEnded}
@@ -324,15 +348,24 @@ export default function App() {
         )}
 
         {isVideo && !unlocked && (
-          <div className="_gate">
+          <div
+            className="_gate"
+            onClick={handleStartAnyWhere}
+            role="button"
+            tabIndex={0}
+            aria-label="Reproducir video"
+          >
             <button
               type="button"
               className="_cta"
-              onClick={handleStartButton}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleStartAnyWhere();
+              }}
             >
               ▶ REPRODUCIR VIDEO
               <span style={{ display: "block", fontSize: "12.5px", fontWeight: 600, marginTop: "5px" }}>
-                Pulsa aquí para iniciar con sonido al 100%
+                Toca en cualquier parte para iniciar con sonido al 100%
               </span>
             </button>
           </div>
