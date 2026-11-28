@@ -91,89 +91,92 @@ export default function App() {
   };
 
   return (
-    <main
-      style={{
-        width: "100%",
-        height: "100dvh",
-        margin: 0,
-        padding: 0,
-        backgroundColor: "#000000",
-        display: "grid",
-        placeItems: "center",
-        position: "relative",
-        overflow: "hidden",
-        userSelect: "none",
-        WebkitUserSelect: "none",
-      }}
-    >
+    <main className="_stage">
       <style>{`
         html, body, #root {
           width: 100%;
           height: 100%;
           margin: 0;
           padding: 0;
-          background: #000;
+          background: #000000;
           overflow: hidden;
         }
-        @keyframes _centerPulse {
-          0%, 100% {
-            transform: translateX(-50%) scale(1);
-          }
-          50% {
-            transform: translateX(-50%) scale(1.04);
-          }
+        ._stage {
+          width: 100%;
+          height: 100dvh;
+          background: #000000;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          position: relative;
+          overflow: hidden;
+          user-select: none;
+          -webkit-user-select: none;
+        }
+        ._frame {
+          width: 100%;
+          height: 100%;
+          max-width: 440px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        ._vid {
+          width: 100%;
+          height: 100%;
+          object-fit: contain;
+          object-position: center center;
+          display: block;
+        }
+        ._cta {
+          position: fixed;
+          bottom: clamp(24px, 6dvh, 56px);
+          left: 50%;
+          transform: translateX(-50%);
+          width: min(88vw, 340px);
+          padding: 13px 16px;
+          border-radius: 14px;
+          border: 2px solid #ffffff;
+          background: #dc2626;
+          color: #ffffff;
+          font-weight: 800;
+          font-size: 14px;
+          line-height: 1.25;
+          text-align: center;
+          cursor: pointer;
+          z-index: 30;
+          box-shadow: 0 10px 28px rgba(0, 0, 0, 0.85);
+          animation: _ctaPulse 1.2s infinite;
+        }
+        @keyframes _ctaPulse {
+          0%, 100% { transform: translateX(-50%) scale(1); }
+          50% { transform: translateX(-50%) scale(1.04); }
         }
       `}</style>
 
-      <video
-        ref={vRef}
-        src={_k[1]}
-        autoPlay
-        loop
-        playsInline
-        preload="auto"
-        controls
-        onPlay={handlePlay}
-        onPause={syncAudio}
-        onVolumeChange={syncAudio}
-        style={{
-          width: "100%",
-          height: "100%",
-          maxWidth: "100%",
-          maxHeight: "100%",
-          objectFit: "contain",
-          objectPosition: "center center",
-          display: "block",
-          margin: "0 auto",
-        }}
-      />
+      <div className="_frame">
+        <video
+          ref={vRef}
+          className="_vid"
+          src={_k[1]}
+          autoPlay
+          loop
+          playsInline
+          preload="auto"
+          controls
+          onPlay={handlePlay}
+          onPause={syncAudio}
+          onVolumeChange={syncAudio}
+        />
+      </div>
 
       {alertOn && (
         <button
           type="button"
+          className="_cta"
           onClick={(e) => {
             e.stopPropagation();
             triggerPlay();
-          }}
-          style={{
-            position: "fixed",
-            bottom: "clamp(68px, 12dvh, 100px)",
-            left: "50%",
-            transform: "translateX(-50%)",
-            width: "min(90vw, 360px)",
-            padding: "14px 18px",
-            borderRadius: "14px",
-            border: "2px solid #ffffff",
-            backgroundColor: "#dc2626",
-            color: "#ffffff",
-            fontWeight: 800,
-            fontSize: "15px",
-            lineHeight: 1.25,
-            textAlign: "center",
-            cursor: "pointer",
-            zIndex: 30,
-            boxShadow: "0 10px 28px rgba(0, 0, 0, 0.85)",
-            animation: "_centerPulse 1.15s infinite",
           }}
         >
           ▶ ¡DA CLIC EN REPRODUCIR!
