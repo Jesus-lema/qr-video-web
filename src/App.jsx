@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 const _k = ["/api/stats", "_uid_v1", "page_view", "video_play", "video_end"];
 
 // Secuencia y pestañas: Video 1 -> Video 2 -> Imagen
-// Opcional: puedes agregar poster: "/portada1.jpg" si deseas una imagen específica de portada
+// Opcional: puedes agregar poster: "/portada1.jpg" si deseas una imagen fija de portada
 const MEDIA_SEQUENCE = [
   { id: "v1", type: "video", src: "/video.mp4", poster: "", label: "Video 1" },
   { id: "v2", type: "video", src: "/video2.mp4", poster: "", label: "Video 2" },
@@ -276,15 +276,17 @@ export default function App() {
           width: min(88vw, 330px);
           padding: 18px 20px;
           border-radius: 16px;
-          border: 2px solid #ffffff;
-          background: linear-gradient(135deg, rgba(225, 29, 72, 0.94) 0%, rgba(190, 18, 60, 0.94) 100%);
+          border: 1.5px solid rgba(255, 255, 255, 0.55);
+          background: rgba(15, 23, 42, 0.28);
+          backdrop-filter: blur(12px);
+          -webkit-backdrop-filter: blur(12px);
           color: #ffffff;
           font-weight: 800;
           font-size: 17px;
           line-height: 1.3;
           text-align: center;
           cursor: pointer;
-          box-shadow: 0 14px 34px rgba(0, 0, 0, 0.75);
+          box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
           animation: _ctaPulse 1.15s infinite;
         }
         @keyframes _ctaPulse {
