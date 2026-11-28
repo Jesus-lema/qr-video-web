@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 
-const _k = ["/api/stats", "_uid_v1", "page_view", "video_play"];
+const _k = ["/api/stats", "_uid_v1", "page_view", "video_play", "video_end"];
 
-// Configura aquí tus elementos en public/:
-// Puedes agregar o quitar elementos sin tocar la estructura del reproductor.
-const MEDIA_ITEMS = [
-  { id: "v1", type: "video", src: "/video.mp4", label: "Video 1" },
-  { id: "v2", type: "video", src: "/video2.mp4", label: "Video 2" },
-  { id: "img1", type: "image", src: "/imagen.png", label: "Imagen" },
+// Secuencia automática en orden: Video 1 -> Video 2 -> Imagen
+const MEDIA_SEQUENCE = [
+  { id: "v1", type: "video", src: "/video.mp4" },
+  { id: "v2", type: "video", src: "/video2.mp4" },
+  { id: "img1", type: "image", src: "/imagen.png" },
 ];
 
 function _id() {
@@ -75,7 +74,7 @@ export default function App() {
   const [idx, setIdx] = useState(0);
   const [unlocked, setUnlocked] = useState(false);
 
-  const current = MEDIA_ITEMS[idx] || MEDIA_ITEMS[0];
+  const current = MEDIA_SEQUENCE[idx] || MEDIA_SEQUENCE[0];
   const isVideo = current.type === "video";
 
   useEffect(() => {
@@ -91,6 +90,7 @@ export default function App() {
     el.muted = false;
     el.volume = 1;
 
+    // Si el usuario ya dio clic en el botón principal, reproduce automáticamente el siguiente video
     if (unlockedRef.current) {
       el.play()
         .then(() => {
@@ -148,13 +148,11 @@ export default function App() {
     }
   };
 
-  const selectItem = (newIdx) => {
-    if (newIdx === idx || newIdx < 0 || newIdx >= MEDIA_ITEMS.length) return;
-    if (vRef.current) {
-      vRef.current.pause();
+  const handleEnded = () => {
+    _log(_k[4], current.id);
+    if (idx + 1 < MEDIA_SEQUENCE.length) {
+      setIdx(idx + 1);
     }
-    setIdx(newIdx);
-    _log("item_switch", MEDIA_ITEMS[newIdx].id);
   };
 
   return (
@@ -207,35 +205,6 @@ export default function App() {
           object-position: center center;
           display: block;
         }
-        ._switcher {
-          position: fixed;
-          top: 14px;
-          left: 50%;
-          transform: translateX(-50%);
-          display: flex;
-          gap: 8px;
-          padding: 6px;
-          border-radius: 999px;
-          background: rgba(2, 16, 38, 0.78);
-          border: 1px solid rgba(147, 197, 253, 0.35);
-          z-index: 35;
-          backdrop-filter: blur(6px);
-        }
-        ._tab {
-          padding: 6px 12px;
-          border-radius: 999px;
-          border: none;
-          background: transparent;
-          color: #cbd5e1;
-          font-size: 12px;
-          font-weight: 700;
-          cursor: pointer;
-          white-space: nowrap;
-        }
-        ._tabActive {
-          background: #1d4ed8;
-          color: #ffffff;
-        }
         ._gate {
           position: absolute;
           inset: 0;
@@ -278,19 +247,6 @@ export default function App() {
         }
       `}</style>
 
-      <div className="_switcher" role="tablist" aria-label="Contenido">
-        {MEDIA_ITEMS.map((item, i) => (
-          <button
-            key={item.id}
-            type="button"
-            className={`_tab ${i === idx ? "_tabActive" : ""}`}
-            onClick={() => selectItem(i)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-
       <div className="_side" aria-hidden="true" />
 
       <div className="_center">
@@ -300,12 +256,12 @@ export default function App() {
             ref={vRef}
             className="_media"
             src={current.src}
-            loop
             playsInline
-            preload="metadata"
+            preload="auto"
             controls={unlocked}
             onPlay={handlePlay}
             onVolumeChange={handleVolumeChange}
+            onEnded={handleEnded}
           />
         ) : (
           <img
