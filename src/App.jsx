@@ -6,7 +6,9 @@ function _id() {
   try {
     let v = localStorage.getItem(_k[2]);
     if (!v) {
-      v = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      v = crypto.randomUUID
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
       localStorage.setItem(_k[2], v);
     }
     return v;
@@ -91,14 +93,13 @@ export default function App() {
   return (
     <main
       style={{
-        width: "100vw",
+        width: "100%",
         height: "100dvh",
         margin: 0,
         padding: 0,
         backgroundColor: "#000000",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
+        display: "grid",
+        placeItems: "center",
         position: "relative",
         overflow: "hidden",
         userSelect: "none",
@@ -106,43 +107,46 @@ export default function App() {
       }}
     >
       <style>{`
-        @keyframes _beat {
-          0%, 100% { transform: translateX(-50%) scale(1); }
-          50% { transform: translateX(-50%) scale(1.05); }
+        html, body, #root {
+          width: 100%;
+          height: 100%;
+          margin: 0;
+          padding: 0;
+          background: #000;
+          overflow: hidden;
+        }
+        @keyframes _centerPulse {
+          0%, 100% {
+            transform: translateX(-50%) scale(1);
+          }
+          50% {
+            transform: translateX(-50%) scale(1.04);
+          }
         }
       `}</style>
 
-      <div
+      <video
+        ref={vRef}
+        src={_k[1]}
+        autoPlay
+        loop
+        playsInline
+        preload="auto"
+        controls
+        onPlay={handlePlay}
+        onPause={syncAudio}
+        onVolumeChange={syncAudio}
         style={{
           width: "100%",
           height: "100%",
-          maxWidth: "540px",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
+          maxWidth: "100%",
+          maxHeight: "100%",
+          objectFit: "contain",
+          objectPosition: "center center",
+          display: "block",
+          margin: "0 auto",
         }}
-      >
-        <video
-          ref={vRef}
-          src={_k[1]}
-          autoPlay
-          loop
-          playsInline
-          preload="auto"
-          controls
-          onPlay={handlePlay}
-          onPause={syncAudio}
-          onVolumeChange={syncAudio}
-          style={{
-            width: "100%",
-            height: "100%",
-            maxWidth: "100%",
-            maxHeight: "100%",
-            objectFit: "contain",
-            display: "block",
-          }}
-        />
-      </div>
+      />
 
       {alertOn && (
         <button
@@ -153,8 +157,9 @@ export default function App() {
           }}
           style={{
             position: "fixed",
-            bottom: "clamp(64px, 12vh, 96px)",
+            bottom: "clamp(68px, 12dvh, 100px)",
             left: "50%",
+            transform: "translateX(-50%)",
             width: "min(90vw, 360px)",
             padding: "14px 18px",
             borderRadius: "14px",
@@ -167,8 +172,8 @@ export default function App() {
             textAlign: "center",
             cursor: "pointer",
             zIndex: 30,
-            boxShadow: "0 10px 28px rgba(0, 0, 0, 0.8)",
-            animation: "_beat 1.15s infinite",
+            boxShadow: "0 10px 28px rgba(0, 0, 0, 0.85)",
+            animation: "_centerPulse 1.15s infinite",
           }}
         >
           ▶ ¡DA CLIC EN REPRODUCIR!
