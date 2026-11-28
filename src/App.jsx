@@ -1,15 +1,23 @@
 import { useEffect, useRef, useState } from "react";
 
-const _k = ["/api/stats", "/video.mp4", "_uid_v1", "page_view", "video_play"];
+const _k = ["/api/stats", "_uid_v1", "page_view", "video_play"];
+
+// Configura aquí tus elementos en public/:
+// Puedes agregar o quitar elementos sin tocar la estructura del reproductor.
+const MEDIA_ITEMS = [
+  { id: "v1", type: "video", src: "/video.mp4", label: "Video 1" },
+  { id: "v2", type: "video", src: "/video2.mp4", label: "Video 2" },
+  { id: "img1", type: "image", src: "/imagen.png", label: "Imagen" },
+];
 
 function _id() {
   try {
-    let v = localStorage.getItem(_k[2]);
+    let v = localStorage.getItem(_k[1]);
     if (!v) {
       v = crypto.randomUUID
         ? crypto.randomUUID()
         : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-      localStorage.setItem(_k[2], v);
+      localStorage.setItem(_k[1], v);
     }
     return v;
   } catch {
@@ -17,14 +25,19 @@ function _id() {
   }
 }
 
-function _log(ev) {
+function _log(ev, extra = "") {
   try {
     const p = new URLSearchParams(window.location.search);
     const tag = p.get("qr") || p.get("ref") || "direct";
     fetch(_k[0], {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ eventType: ev, visitorId: _id(), qrTag: tag }),
+      body: JSON.stringify({
+        eventType: ev,
+        visitorId: _id(),
+        qrTag: tag,
+        item: extra,
+      }),
       keepalive: true,
     }).catch(() => {});
   } catch {}
@@ -56,30 +69,45 @@ const SIDE_BG_SVG = encodeURIComponent(`
 
 export default function App() {
   const vRef = useRef(null);
-  const sentRef = useRef(false);
+  const sentPlaysRef = useRef(new Set());
   const unlockedRef = useRef(false);
+
+  const [idx, setIdx] = useState(0);
   const [unlocked, setUnlocked] = useState(false);
 
-  useEffect(() => {
-    _log(_k[3]);
-    const el = vRef.current;
-    if (!el) return;
+  const current = MEDIA_ITEMS[idx] || MEDIA_ITEMS[0];
+  const isVideo = current.type === "video";
 
-    // Asegura que arranque detenido y con volumen del reproductor al 100%
+  useEffect(() => {
+    _log(_k[2], current.id);
+  }, []);
+
+  useEffect(() => {
+    const el = vRef.current;
+    if (!isVideo || !el) return;
+
     el.pause();
     el.currentTime = 0;
     el.muted = false;
     el.volume = 1;
-  }, []);
+
+    if (unlockedRef.current) {
+      el.play()
+        .then(() => {
+          el.muted = false;
+          el.volume = 1;
+        })
+        .catch(() => {});
+    }
+  }, [idx, isVideo]);
 
   const handleStartButton = () => {
-    const el = vRef.current;
-    if (!el) return;
-
     unlockedRef.current = true;
     setUnlocked(true);
 
-    // Fuerza volumen del reproductor al 100% antes y después de dar play
+    const el = vRef.current;
+    if (!isVideo || !el) return;
+
     el.muted = false;
     el.volume = 1;
     el.play()
@@ -97,7 +125,6 @@ export default function App() {
     const el = vRef.current;
     if (!el) return;
 
-    // Impide reproducción si aún no se dio clic en el botón principal
     if (!unlockedRef.current) {
       el.pause();
       return;
@@ -106,9 +133,9 @@ export default function App() {
     el.muted = false;
     el.volume = 1;
 
-    if (!sentRef.current) {
-      sentRef.current = true;
-      _log(_k[4]);
+    if (!sentPlaysRef.current.has(current.id)) {
+      sentPlaysRef.current.add(current.id);
+      _log(_k[3], current.id);
     }
   };
 
@@ -119,6 +146,15 @@ export default function App() {
       el.muted = false;
       el.volume = 1;
     }
+  };
+
+  const selectItem = (newIdx) => {
+    if (newIdx === idx || newIdx < 0 || newIdx >= MEDIA_ITEMS.length) return;
+    if (vRef.current) {
+      vRef.current.pause();
+    }
+    setIdx(newIdx);
+    _log("item_switch", MEDIA_ITEMS[newIdx].id);
   };
 
   return (
@@ -164,12 +200,41 @@ export default function App() {
           position: relative;
           z-index: 2;
         }
-        ._vid {
+        ._media {
           width: 100%;
           height: 100%;
           object-fit: contain;
           object-position: center center;
           display: block;
+        }
+        ._switcher {
+          position: fixed;
+          top: 14px;
+          left: 50%;
+          transform: translateX(-50%);
+          display: flex;
+          gap: 8px;
+          padding: 6px;
+          border-radius: 999px;
+          background: rgba(2, 16, 38, 0.78);
+          border: 1px solid rgba(147, 197, 253, 0.35);
+          z-index: 35;
+          backdrop-filter: blur(6px);
+        }
+        ._tab {
+          padding: 6px 12px;
+          border-radius: 999px;
+          border: none;
+          background: transparent;
+          color: #cbd5e1;
+          font-size: 12px;
+          font-weight: 700;
+          cursor: pointer;
+          white-space: nowrap;
+        }
+        ._tabActive {
+          background: #1d4ed8;
+          color: #ffffff;
         }
         ._gate {
           position: absolute;
@@ -213,22 +278,46 @@ export default function App() {
         }
       `}</style>
 
+      <div className="_switcher" role="tablist" aria-label="Contenido">
+        {MEDIA_ITEMS.map((item, i) => (
+          <button
+            key={item.id}
+            type="button"
+            className={`_tab ${i === idx ? "_tabActive" : ""}`}
+            onClick={() => selectItem(i)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
       <div className="_side" aria-hidden="true" />
 
       <div className="_center">
-        <video
-          ref={vRef}
-          className="_vid"
-          src={_k[1]}
-          loop
-          playsInline
-          preload="metadata"
-          controls={unlocked}
-          onPlay={handlePlay}
-          onVolumeChange={handleVolumeChange}
-        />
+        {isVideo ? (
+          <video
+            key={current.id}
+            ref={vRef}
+            className="_media"
+            src={current.src}
+            loop
+            playsInline
+            preload="metadata"
+            controls={unlocked}
+            onPlay={handlePlay}
+            onVolumeChange={handleVolumeChange}
+          />
+        ) : (
+          <img
+            key={current.id}
+            className="_media"
+            src={current.src}
+            alt=""
+            loading="eager"
+          />
+        )}
 
-        {!unlocked && (
+        {isVideo && !unlocked && (
           <div className="_gate">
             <button
               type="button"
